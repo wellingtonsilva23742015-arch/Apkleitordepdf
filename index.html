@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leitor de PDF</title>
+
+<style>
+body{
+    font-family:Arial,sans-serif;
+    padding:20px;
+    background:#121212;
+    color:white;
+}
+
+button{
+    padding:12px;
+    margin:5px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+textarea{
+    width:100%;
+    height:250px;
+    margin-top:10px;
+}
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+</head>
+<body>
+
+<h1>📚 Leitor de PDF com Voz</h1>
+
+<input type="file" id="pdfFile" accept=".pdf">
+
+<br><br>
+
+<button onclick="testarVoz()">🔊 Testar Voz</button>
+<button onclick="lerPDF()">▶ Ler PDF</button>
+<button onclick="parar()">⏹ Parar</button>
+
+<br><br>
+
+<textarea id="texto"></textarea>
+
+<script>
+
+let textoExtraido = "";
+
+function testarVoz(){
+
+    speechSynthesis.cancel();
+
+    const fala = new SpeechSynthesisUtterance(
+        "Teste de voz realizado com sucesso."
+    );
+
+    fala.lang = "pt-BR";
+
+    speechSynthesis.speak(fala);
+}
+
+document.getElementById("pdfFile")
+.addEventListener("change", async function(e){
+
+    const arquivo = e.target.files[0];
+
+    if(!arquivo) return;
+
+    const reader = new FileReader();
+
+    reader.onload = async function(){
+
+        const pdf = await pdfjsLib
+        .getDocument(
+            new Uint8Array(this.result)
+        ).promise;
+
+        textoExtraido = "";
+
+        for(let i=1;i<=pdf.numPages;i++){
+
+            const page =
+            await pdf.getPage(i);
+
+            const content =
+            await page.getTextContent();
+
+            textoExtraido += content.items
+            .map(item => item.str)
+            .join(" ");
+
+            textoExtraido += "\n\n";
+        }
+
+        document.getElementById("texto")
+        .value = textoExtraido;
+    };
+
+    reader.readAsArrayBuffer(arquivo);
+});
+
+function lerPDF(){
+
+    if(!textoExtraido){
+        alert("Selecione um PDF primeiro.");
+        return;
+    }
+
+    speechSynthesis.cancel();
+
+    const partes =
+    textoExtraido.match(/.{1,1000}/g);
+
+    let indice = 0;
+
+    function falar(){
+
+        if(indice >= partes.length)
+            return;
+
+        const fala =
+        new SpeechSynthesisUtterance(
+            partes[indice]
+        );
+
+        fala.lang = "pt-BR";
+
+        fala.onend = function(){
+
+            indice++;
+
+            falar();
+        };
+
+        speechSynthesis.speak(fala);
+    }
+
+    falar();
+}
+
+function parar(){
+    speechSynthesis.cancel();
+}
+
+</script>
+
+</body>
+</html>
